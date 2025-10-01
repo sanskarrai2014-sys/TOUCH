@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>LOVO - ICSE Subjects</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #f2f9ff;
+    }
+
+    header {
+      background-color: #0077b6;
+      color: white;
+      padding: 30px 20px;
+      text-align: center;
+      position: relative;
+    }
+
+    #userStatus {
+      margin-top: 10px;
+      font-weight: bold;
+      font-size: 1.1rem;
+    }
+
+    .subjects-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 40px 20px;
+      gap: 20px;
+    }
+
+    .subject-card {
+      background-color: white;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 20px;
+      width: 200px;
+      text-align: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      transition: 0.3s;
+      cursor: default;
+    }
+
+    .subject-card:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      cursor: pointer;
+    }
+
+    .subject-card img {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      margin-bottom: 10px;
+    }
+
+    .file-section {
+      padding: 20px;
+    }
+
+    #fileList a {
+      display: block;
+      margin: 5px 0;
+      color: #0077b6;
+      text-decoration: none;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 8px 16px;
+      background-color: #0077b6;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #005f8d;
+    }
+  </style>
+
+  <!-- Firebase Libraries -->
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-storage-compat.js"></script>
+</head>
+<body>
+
+  <header id="mainHeader">
+    <h1>LOVO</h1>
+    <p>Your ICSE Class 10 Study Companion</p>
+    <div id="userStatus">Checking mode...</div>
+  </header>
+
+  <div id="mainContent">
+    <!-- Home page content will go here -->
+  </div>
+
+  <script>
+    // Firebase Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyDkOLwn6x2OCyuqwBX0oe1plinYggGOaM0",
+      authDomain: "lovo-icse.firebaseapp.com",
+      projectId: "lovo-icse",
+      storageBucket: "lovo-icse.appspot.com",
+      messagingSenderId: "927305646649",
+      appId: "1:927305646649:web:3be2fc308da9303f5c83e8"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const storage = firebase.storage();
+
+    const subjects = [
+      { name: "Mathematics", folder: "mathematics", image: "https://img.icons8.com/color/96/000000/calculator.png" },
+      { name: "Physics", folder: "physics", image: "https://img.icons8.com/color/96/000000/physics.png" },
+      { name: "Chemistry", folder: "chemistry", image: "https://img.icons8.com/color/96/000000/test-tube.png" },
+      { name: "Biology", folder: "biology", image: "https://img.icons8.com/color/96/000000/biotech.png" },
+      { name: "History", folder: "history", image: "https://img.icons8.com/color/96/000000/scroll.png" },
+      { name: "Geography", folder: "geography", image: "https://img.icons8.com/color/96/000000/globe--v1.png" },
+      { name: "Computer", folder: "computer", image: "https://img.icons8.com/color/96/000000/laptop.png" },
+      { name: "English", folder: "english", image: "https://img.icons8.com/color/96/000000/book.png" }
+    ];
+
+    let isOwner = false;
+
+    // Function to show home page (list of subjects)
+    function showHomePage() {
+      // Reset header content
+      const header = document.getElementById("mainHeader");
+      header.innerHTML = `
+        <h1>LOVO</h1>
+        <p>Your ICSE Class 10 Study Companion</p>
+        <div id="userStatus">${isOwner ? "Mode: OWNER (You can upload files)" : "Mode: VISITOR (Read-only)"}</div>
+      `;
+
+      // Show subjects in mainContent
+      const container = document.getElementById("mainContent");
+      container.innerHTML = "";
+      const subjectsDiv = document.createElement("div");
+      subjectsDiv.className = "subjects-container";
+
+      subjects.forEach(subj => {
+        const card = document.createElement("div");
+        card.className = "subject-card";
+
+        const img = document.createElement("img");
+        img.src = subj.image;
+        img.alt = subj.name;
+
+        const title = document.createElement("h3");
+        title.textContent = subj.name;
+
+        const openBtn = document.createElement("button");
+        openBtn.textContent = "Open";
+        openBtn.onclick = () => openSubject(subj.folder, subj.name);
+
+        card.appendChild(img);
+        card.appendChild(title);
+        card.appendChild(openBtn);
+        subjectsDiv.appendChild(card);
+      });
+
+      container.appendChild(subjectsDiv);
+    }
+
+    // Show files for a subject
+    function openSubject(folder, displayName) {
+      const content = document.getElementById("mainContent");
+      const header = document.getElementById("mainHeader");
+
+      // Change header for subject view
+      header.innerHTML = `
+        <h1>${displayName.toUpperCase()} FILES</h1>
+        <button id="backBtn">Back</button>
+      `;
+
+      // Back button click
+      document.getElementById("backBtn").onclick = () => {
+        showHomePage();
+      };
+
+      // File upload section for Owner only
+      content.innerHTML = `
+        <div class="file-section">
+          ${isOwner ? `
+            <input type="file" id="uploadInput" />
+            <button id="uploadBtn">Upload</button>
+          ` : ""}
+          <h2>Available Files:</h2>
+          <div id="fileList">Loading files...</div>
+        </div>
+      `;
+
+      if (isOwner) {
+        document.getElementById("uploadBtn").onclick = () => uploadFile(folder);
+      }
+
+      loadFiles(folder);
+    }
+
+    // Load files from Firebase Storage
+    function loadFiles(folder) {
+      const fileListDiv = document.getElementById("fileList");
+      fileListDiv.textContent = "Loading files...";
+      storage.ref(folder + '/').listAll()
+        .then(result => {
+          fileListDiv.innerHTML = "";
+          if (result.items.length === 0) {
+            fileListDiv.textContent = "No files found.";
+          }
+          result.items.forEach(fileRef => {
+            fileRef.getDownloadURL().then(url => {
+              const link = document.createElement("a");
+              link.href = url;
+              link.textContent = fileRef.name;
+              link.target = "_blank";
+              fileListDiv.appendChild(link);
+            });
+          });
+        })
+        .catch(() => {
+          fileListDiv.textContent = "Error loading files.";
+        });
+    }
+
+    // Upload file to Firebase Storage (Owner only)
+    function uploadFile(folder) {
+      const fileInput = document.getElementById("uploadInput");
+      const file = fileInput.files[0];
+      if (!file) return alert("Please select a file to upload.");
+      const uploadTask = storage.ref(folder + '/' + file.name).put(file);
+
+      uploadTask.on('state_changed',
+        snapshot => { },
+        error => alert("Upload failed: " + error.message),
+        () => {
+          alert("File uploaded successfully.");
+          loadFiles(folder);
+          fileInput.value = "";
+        });
+    }
+
+    // Ask for 4-digit code on page load
+    function askForCode() {
+      const code = prompt("Enter 4-digit owner code or Cancel to continue as Visitor:");
+      if (code === "1983") {
+        isOwner = true;
+      } else {
+        isOwner = false;
+      }
+      showHomePage();
+    }
+
+    // Start
+    askForCode();
+
+  </script>
+</body>
+</html>
